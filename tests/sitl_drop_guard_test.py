@@ -25,6 +25,7 @@ REASON = {0: 'OK', 1: 'DISABLED', 2: 'NOT_ARMED', 3: 'PARAMS_INVALID', 4: 'POS_S
           5: 'POS_INVALID', 6: 'EPH_HIGH', 7: 'EPV_HIGH', 8: 'HOME_INVALID',
           9: 'OUTSIDE_RADIUS', 10: 'BELOW_BAND', 11: 'ABOVE_BAND'}
 RESULT = {M.MAV_RESULT_ACCEPTED: 'ACCEPTED', M.MAV_RESULT_DENIED: 'DENIED'}
+REPOSITION_RESEND_S = 10.0
 
 results = []
 
@@ -78,18 +79,34 @@ def check_release(mav, case, expected_result, expected_reason=None):
 
 
 def goto(mav, lat, lon, alt_amsl, home_alt, target_rel, tol=1.0, timeout=60):
-    mav.mav.command_int_send(mav.target_system, mav.target_component, M.MAV_FRAME_GLOBAL, M.MAV_CMD_DO_REPOSITION,
-                             0, 0, -1, 1, 0, math.nan, int(lat * 1e7), int(lon * 1e7), alt_amsl)
+    """Ordena ir a un punto y espera a llegar. True si llega antes de timeout.
+
+    La altura se comprueba en AMSL contra la consigna, no con relative_alt: PX4 corrige la altura de home en vuelo y en
+    SIH la mueve más de 1 m, así que la altura relativa puede quedar fuera de tolerancia con el dron ya en su sitio.
+    La orden se repite cada REPOSITION_RESEND_S: PX4 solo la aplica si cambia de modo en los 500 ms siguientes.
+    """
     end = time.time() + timeout
+    next_send = 0.0
+    d = alt = None
     while time.time() < end:
+        if time.time() >= next_send:
+            mav.mav.command_int_send(mav.target_system, mav.target_component, M.MAV_FRAME_GLOBAL,
+                                     M.MAV_CMD_DO_REPOSITION, 0, 0, -1, 1, 0, math.nan,
+                                     int(lat * 1e7), int(lon * 1e7), alt_amsl)
+            next_send = time.time() + REPOSITION_RESEND_S
         g = wait_msg(mav, 'GLOBAL_POSITION_INT', 2.0)
         if g is None:
             continue
         d = haversine(lat, lon, g.lat * 1e-7, g.lon * 1e-7)
-        rel = g.relative_alt / 1000.0
-        if d < tol and abs(rel - target_rel) < tol:
+        alt = g.alt / 1000.0
+        if d < tol and abs(alt - alt_amsl) < tol:
             time.sleep(2.0)  # estabilizar
             return True
+    if d is None:
+        log(f'goto: sin GLOBAL_POSITION_INT en {timeout} s')
+    else:
+        log(f'goto: no llegó en {timeout} s; a {d:.1f} m del punto, altura {alt - home_alt:.1f} m sobre el home inicial '
+            f'(objetivo {target_rel:.1f} m)')
     return False
 
 
