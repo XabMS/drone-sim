@@ -9,7 +9,7 @@ repositories:
   .deps/PX4-Autopilot:
     type: git
     url: https://github.com/XabMS/drone-px4.git
-    version: v1.17.0-1.0.0   # PX4 v1.17.0 + drop_guard (rama drone)
+    version: v1.17.0-1.0.1   # PX4 v1.17.0 + drop_guard + arreglo de temporizadores en SITL (rama drone)
   .deps/px4_msgs_ws/src/px4_msgs:
     type: git
     url: https://github.com/PX4/px4_msgs.git
