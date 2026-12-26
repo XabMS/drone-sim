@@ -30,7 +30,7 @@ Para probar otra versión sin editar `drone.repos`: `PX4_REF=...`, `PX4_MSGS_REF
 ```bash
 source env_native.sh
 ./scripts/check_native.sh                 # herramientas, validación de ops y humo de simulación
-RUN_TESTS=1 ./scripts/check_native.sh     # además, los 64 tests unitarios
+RUN_TESTS=1 ./scripts/check_native.sh     # además, los 156 tests unitarios
 ```
 
 Devuelve el fichero `logs/check_native.txt` (y `logs/setup_native_*.log` si algo falló).
