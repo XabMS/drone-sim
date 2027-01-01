@@ -29,8 +29,13 @@ chk "px4_msgs incluye DropGuardStatus (del fork)" bash -c 'ros2 interface show p
 chk "paquetes de drone-ros compilados (core, interfaces, mission, payload, gcs_bridge)" bash -c 'for p in drone_core drone_interfaces drone_mission drone_payload drone_gcs_bridge; do ros2 pkg prefix "$p" || exit 1; done'
 chk "MicroXRCEAgent arranca (-h)"               bash -c 'MicroXRCEAgent -h 2>&1 | grep -q "^Usage"'
 chk "pymavlink y pyulog importables"            python3 -c "import pymavlink, pyulog"
-chk "PX4 SITL compilado"                        test -x "${PX4_DIR}/build/px4_sitl_default/bin/px4"
-chk "PX4 lleva el módulo drop_guard"            test -e "${PX4_DIR}/build/px4_sitl_default/bin/px4-drop_guard"
+# Sin compilar, la prueba de simulación de abajo lo compilaría sobre la marcha: se avisa aquí de qué paso falta
+if [ -x "${PX4_DIR}/build/px4_sitl_default/bin/px4" ]; then
+    ok "PX4 SITL compilado"
+    chk "PX4 lleva el módulo drop_guard"        test -e "${PX4_DIR}/build/px4_sitl_default/bin/px4-drop_guard"
+else
+    bad "PX4 SITL sin compilar: ejecuta ./scripts/setup_native.sh px4build y repite esta comprobación"
+fi
 chk "PX4 es el fork drone-px4 sobre v1.17.0"    bash -c "git -C '${PX4_DIR}' describe --tags | grep -q '^v1.17.0'"
 if command -v gz >/dev/null 2>&1; then ok "Gazebo: $(gz sim --versions 2>/dev/null | head -1)"; else echo "  (Gazebo no instalado: solo SIM=sih)"; fi
 
