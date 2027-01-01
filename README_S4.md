@@ -1,6 +1,6 @@
 # Hito S4 — geovalla, misión y fallos (en curso)
 
-> El software (`drone_fcu_loader`, `drone_fcu_plan` y la conexión de `mission_manager`) vive en el repo `drone-ros`. Aquí
+> El software (`drone_fcu_loader`, `drone_fcu_plan`, `health_monitor` y la conexión de `mission_manager`) vive en el repo `drone-ros`. Aquí
 > quedan los casos de contingencia y su arnés.
 
 Objetivo (DOC-10 §8): que PX4 tenga cargadas la geovalla, la misión y sus parámetros antes de armar, comprobados por
@@ -8,7 +8,8 @@ relectura (SR-MSN-003), y que responda a los fallos con esa configuración.
 
 ## Casos
 
-`scripts/run_s4.sh` lanza cada caso con un PX4 SITL (SIH) limpio y carga el plan con el mismo código que usa el nodo `fcu_loader`:
+`scripts/run_s4.sh` lanza cada caso con un PX4 SITL (SIH) limpio. Los dos últimos arrancan todos los nodos con `s4.launch.py`; los
+demás cargan el plan con el mismo código que usa el nodo `fcu_loader`:
 
 | Caso | Qué hace | Criterio |
 | --- | --- | --- |
@@ -20,12 +21,14 @@ relectura (SR-MSN-003), y que responda a los fallos con esa configuración.
 | `sim16b` | Cae el companion y a la vez el enlace de mando | Regreso en menos de 19,5 s |
 | `sim17` | Batería crítica en crucero | Regreso o aterrizaje |
 | `sim18` | Para un motor en vuelo | Solo registra el resultado (ADR-005: sin criterio de paso) |
+| `mision` | Misión completa con suelta real; `fcu_loader` carga PX4 sin ayuda del script | No se puede iniciar hasta verificar la carga; termina sin avisos de nodos |
+| `sim16a` | Mata `mission_manager` en crucero, con el enlace de mando activo | `health_monitor` ordena el regreso: PX4 regresa en menos de 5 s (límite de la prueba), aviso al piloto y latido cortado |
 
 Los 19,5 s son 2,5 s de detección + `COM_DL_LOSS_T` (10 s) + `COM_FAIL_ACT_T` (5 s) + 2 s de margen.
 
 ```bash
 source env_native.sh
-./scripts/run_s4.sh                # todos, unos 9 min
+./scripts/run_s4.sh                # todos, unos 14 min
 ./scripts/run_s4.sh sim08 sim12    # solo estos
 ```
 
@@ -33,9 +36,10 @@ Los logs y `summary.txt` quedan en `logs/s4_<fecha>/`.
 
 ## Límites conocidos
 
-- Estos casos prueban PX4 y la carga, **sin nodos de ROS 2**: las órdenes de vuelo las envía el script.
+- Salvo `mision` y `sim16a`, los casos prueban PX4 y la carga **sin nodos de ROS 2**: las órdenes de vuelo las envía el script.
 - Al cruzar la geovalla a mano, el dron la rebasa unos 27 m antes de volver. El margen entre la geovalla y lo que protege
   tiene que cubrirlo.
 - `NAV_DLL_ACT=2` hace que PX4 no arme sin una estación de tierra conectada.
 - Los escenarios S3 siguen cargando los `DG_*` desde su script y arrancan `mission_manager` con `require_fcu_load:=false`.
-- Falta SIM-16 (a): caída de `mission_manager` con el enlace de mando activo (SR-MSN-013-D). Necesita `health_monitor`.
+- Si caen a la vez `mission_manager` y `health_monitor` y sigue el enlace de mando, el dron se queda en Hold hasta que el piloto
+  ordene el regreso o actúe la protección de batería.
