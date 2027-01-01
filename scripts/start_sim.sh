@@ -38,6 +38,9 @@ print(h["lat"], h["lon"], h["alt_m"])
 EOF
 )
 export PX4_HOME_LAT PX4_HOME_LON PX4_HOME_ALT
+# El arrastre de serie de SIH (1 N por m/s, con 1 kg) no deja pasar de unos 10 m/s: con 0,3 vuela a 12 m/s con unos 20° de
+# inclinación
+export PX4_PARAM_SIH_KDV="${PX4_PARAM_SIH_KDV:-0.3}"
 echo "Ciudad: ${CITY}  home: ${PX4_HOME_LAT}, ${PX4_HOME_LON}, ${PX4_HOME_ALT} m"
 
 STDIN_PID=""
