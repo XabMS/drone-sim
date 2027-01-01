@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Lanza los casos de contingencia del hito S4, cada uno con un PX4 SITL (SIH) limpio. Requiere `source env_native.sh`.
 #
-#   ./scripts/run_s4.sh                    # todos (unos 14 min)
+#   ./scripts/run_s4.sh                    # todos (unos 16 min)
 #   ./scripts/run_s4.sh sim08 sim12        # solo estos
 #
-# load sim08 sim09 sim10 sim12 sim16b sim17 sim18 prueban PX4 con la geovalla, la misión y los parámetros que carga
+# load velocidad sim08 sim09 sim10 sim12 sim16b sim17 sim18 prueban PX4 con la geovalla, la misión y los parámetros que carga
 # drone_fcu_loader (SR-MSN-003), sin nodos de ROS 2. mision y sim16a arrancan además el agente XRCE y todos los nodos con
 # s4.launch.py. Deja los logs en logs/s4_<fecha>/ y sale con código distinto de 0 si algún caso falla.
 set -uo pipefail
@@ -15,7 +15,7 @@ REPO="${DRONE_SIM_DIR}"
 LOG_DIR="${LOG_DIR:-${REPO}/logs}"
 BUILD="${PX4_DIR}/build/px4_sitl_default"
 CASES=("$@")
-[ "${#CASES[@]}" -gt 0 ] || CASES=(load sim08 sim09 sim10 sim12 sim16b sim17 sim18 mision sim16a)
+[ "${#CASES[@]}" -gt 0 ] || CASES=(load velocidad sim08 sim09 sim10 sim12 sim16b sim17 sim18 mision sim16a)
 
 OUT="${LOG_DIR}/s4_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "${OUT}"

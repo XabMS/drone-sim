@@ -4,6 +4,7 @@
   python3 sitl_fcu_contingency_test.py CASO PLAN.json
 
   load      SR-MSN-003: carga y relectura; detecta cambios hechos por otra estación y vuelve a cargar
+  velocidad SR-FMS-011-D: PX4 no pasa del límite aunque se le ordene más, ni con una misión ni a mano
   sim08     SIM-08: pérdida del C2 en crucero -> regreso
   sim09     SIM-09: C2 con latencia y pérdidas -> telemetría >= 1 Hz y sin regreso intempestivo
   sim10     SIM-10: pérdida de GNSS -> contingencia de PX4
@@ -93,6 +94,7 @@ class Vehicle:
         self.stick = None             # (cabeceo, alabeo, gas) del mando del piloto, 0-1000 el gas
         self.mode, self.armed, self.pos, self.pos_times = None, False, None, []
         self.home_alt = None
+        self.speed = 0.0              # horizontal, respecto al suelo
         self.texts, self.acks, self.history = [], [], []
         self._beat = self._stick_t = 0.0
 
@@ -142,6 +144,7 @@ class Vehicle:
         elif kind == 'GLOBAL_POSITION_INT':
             self.pos = (m.lat * 1e-7, m.lon * 1e-7, m.alt * 1e-3)
             self.pos_times.append(time.time())
+            self.speed = math.hypot(m.vx, m.vy) * 1e-2
         elif kind == 'STATUSTEXT':
             self.texts.append(m.text)
             log(f'  PX4: {m.text.strip()}')
@@ -154,9 +157,9 @@ class Vehicle:
         p = list(params) + [0] * (7 - len(params))
         self.gcs.mav.command_long_send(1, 1, cmd, 0, *p)
 
-    def goto(self, lat, lon, alt_rel):
+    def goto(self, lat, lon, alt_rel, speed=-1):
         self.acks.clear()
-        self.obc.mav.command_int_send(1, 1, M.MAV_FRAME_GLOBAL, M.MAV_CMD_DO_REPOSITION, 0, 0, -1, 1, 0, math.nan,
+        self.obc.mav.command_int_send(1, 1, M.MAV_FRAME_GLOBAL, M.MAV_CMD_DO_REPOSITION, 0, 0, speed, 1, 0, math.nan,
                                       round(lat * 1e7), round(lon * 1e7), self.home_alt + alt_rel)
 
     def height(self):
@@ -170,6 +173,9 @@ class Vehicle:
 
     def distance_to_hub(self):
         return math.hypot(*self.local())
+
+    def plan_param(self, name):
+        return self.plan.params[name]
 
     def set_param(self, name, value):
         """Ajustes de la simulación. Por el enlace de carga, que es síncrono."""
@@ -240,6 +246,41 @@ def case_load(v):
     v.link.poll(2.5)
     check('detecta una geovalla cambiada por otro', loader.watch().state == L.MODIFIED, loader.status.message)
     check('la corrige al volver a cargar', loader.load().state == L.VERIFIED, loader.status.message)
+
+
+def case_speed(v):
+    limit = v.plan_param('MPC_XY_VEL_MAX')
+    v.spin(3.0)
+    v.link.poll(2.0)
+    # Con el arrastre por defecto de SIH (1 N por m/s) el dron no pasa de unos 10 m/s y el límite no actuaría
+    v.set_param('SIH_KDV', 0.3)
+    v.set_param('MPC_XY_VEL_ALL', 18.0)    # otra estación lo había subido: PX4 pasa a 18 m/s todos sus límites
+    v.spin(1.0)
+    before = v.link.read_param('MPC_XY_VEL_MAX')
+    check('punto de partida: PX4 admite más que el límite', before > limit + 2, f'MPC_XY_VEL_MAX = {before:.1f}')
+    v.load()
+    if not v.fly_cruise():
+        return
+
+    def top_speed(duration, until=None):
+        top, end = 0.0, time.time() + duration
+        while time.time() < end and not (until and until()):
+            v.spin(0.1)
+            top = max(top, v.speed)
+        return top
+
+    def check_top(name, top):
+        # Por debajo de limit - 1 la prueba no habría llegado a exigir el límite
+        check(name, limit - 1.0 <= top <= limit + 0.5, f'máxima {top:.1f} m/s, límite {limit:.1f}')
+
+    v.goto(v.hub[0] + 220 / 111194.9, v.hub[1], CRUISE_M, speed=20)
+    check_top('destino ordenado a 20 m/s', top_speed(40, lambda: v.local()[0] > 212))
+    v.stick = (0, 0, 500)
+    v.spin(1.0)
+    v.command(M.MAV_CMD_DO_SET_MODE, 1, 3, 0)
+    check('el piloto toma el control en Posición', v.spin(5, lambda: v.mode == 'POSICION'), str(v.mode))
+    v.stick = (-1000, 0, 500)
+    check_top('mando a fondo en Posición', top_speed(25, lambda: v.local()[0] < 20))
 
 
 def lose_c2(v, companion_too):
@@ -345,7 +386,7 @@ def case_sim18(v):
     check('resultado registrado (ADR-005: sin criterio de paso)', True, f'altura final {v.height():.0f} m, modo {v.mode}')
 
 
-CASES = {'load': case_load, 'sim08': lambda v: lose_c2(v, False), 'sim09': case_sim09, 'sim10': case_sim10,
+CASES = {'load': case_load, 'velocidad': case_speed, 'sim08': lambda v: lose_c2(v, False), 'sim09': case_sim09, 'sim10': case_sim10,
          'sim12': case_sim12, 'sim16b': lambda v: lose_c2(v, True), 'sim17': case_sim17, 'sim18': case_sim18}
 
 
