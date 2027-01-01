@@ -61,6 +61,14 @@ jobs:
           ./scripts/run_s3.sh
         shell: bash
 
+      # Hito S4: geovalla, misión y parámetros cargados en PX4 y sus contingencias (SIM-08, 09, 10, 12, 16b, 17 y 18)
+      - name: Contingencias S4 (run_s4.sh)
+        if: success() || failure()   # también si falla S3: son independientes
+        run: |
+          source env_native.sh
+          ./scripts/run_s4.sh
+        shell: bash
+
       - name: Subir logs
         if: always()
         uses: actions/upload-artifact@v4
