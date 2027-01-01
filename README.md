@@ -38,7 +38,8 @@ La primera instalación tarda entre 45 y 90 min (la compilación de PX4 pasa de 
 drone-sim/
 ├── drone.repos        versiones exactas de drone-ros, drone-px4, px4_msgs y Micro XRCE-DDS Agent
 ├── env_native.sh      entorno de cada terminal (source)
-├── scripts/           setup_native.sh, check_native.sh, start_sim.sh, s2_scenarios.py, s3_scenarios.py, run_s3.sh, run_s4.sh
+├── scripts/           setup_native.sh, check_native.sh, start_sim.sh, s2_scenarios.py, s3_scenarios.py, s4_scenarios.py,
+│                      run_s3.sh, run_s4.sh
 ├── tests/             sitl_drop_guard_test.py (drop_guard en PX4 SITL), make_s3_data.py (datos de los escenarios S3),
 │                      sitl_fcu_contingency_test.py y make_s4_data.py (contingencias S4)
 ├── legacy/            enfoque con contenedor (descartado, no se mantiene)

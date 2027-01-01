@@ -154,6 +154,8 @@ class Ros(Node):
 class Gcs:
     """Tierra: lee en segundo plano lo que el companion (componente 191) envía por el enlace de PX4."""
 
+    PREFIXES = ('SUELTA', 'RECHAZO')   # STATUSTEXT que interesan
+
     def __init__(self, mav):
         self.mav = mav
         self.lock = threading.Lock()
@@ -170,7 +172,7 @@ class Gcs:
                 time.sleep(0.01)
                 continue
             kind = m.get_type()
-            if kind == 'STATUSTEXT' and m.text.startswith(('SUELTA', 'RECHAZO')):
+            if kind == 'STATUSTEXT' and m.text.startswith(self.PREFIXES):
                 self.texts.append(m.text)
                 self.text_times.append((time.time(), m.text))
                 log(f'  tierra recibe STATUSTEXT: {m.text}')

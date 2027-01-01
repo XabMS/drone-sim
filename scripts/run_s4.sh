@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Lanza los casos de contingencia del hito S4, cada uno con un PX4 SITL (SIH) limpio. Requiere `source env_native.sh`.
 #
-#   ./scripts/run_s4.sh                    # todos: load sim08 sim09 sim10 sim12 sim16b sim17 sim18 (unos 9 min)
+#   ./scripts/run_s4.sh                    # todos (unos 14 min)
 #   ./scripts/run_s4.sh sim08 sim12        # solo estos
 #
-# Prueban PX4 con la geovalla, la misión y los parámetros que carga drone_fcu_loader (SR-MSN-003). No arrancan nodos de
-# ROS 2 ni el agente XRCE. Deja los logs en logs/s4_<fecha>/ y sale con código distinto de 0 si algún caso falla.
+# load sim08 sim09 sim10 sim12 sim16b sim17 sim18 prueban PX4 con la geovalla, la misión y los parámetros que carga
+# drone_fcu_loader (SR-MSN-003), sin nodos de ROS 2. mision y sim16a arrancan además el agente XRCE y todos los nodos con
+# s4.launch.py. Deja los logs en logs/s4_<fecha>/ y sale con código distinto de 0 si algún caso falla.
 set -uo pipefail
 
 : "${DRONE_SIM_DIR:?Haz antes: source env_native.sh}"
@@ -14,7 +15,7 @@ REPO="${DRONE_SIM_DIR}"
 LOG_DIR="${LOG_DIR:-${REPO}/logs}"
 BUILD="${PX4_DIR}/build/px4_sitl_default"
 CASES=("$@")
-[ "${#CASES[@]}" -gt 0 ] || CASES=(load sim08 sim09 sim10 sim12 sim16b sim17 sim18)
+[ "${#CASES[@]}" -gt 0 ] || CASES=(load sim08 sim09 sim10 sim12 sim16b sim17 sim18 mision sim16a)
 
 OUT="${LOG_DIR}/s4_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "${OUT}"
@@ -34,7 +35,15 @@ print(h["lat"], h["lon"], h["alt_m"])' "${OUT}/data/ops/toulouse.yaml")
 export PX4_HOME_LAT PX4_HOME_LON PX4_HOME_ALT
 
 PX4_PID=""
+NODE_PIDS=()
+stop_nodes() {   # cada uno va en su propio grupo de procesos
+    local pid
+    for pid in "${NODE_PIDS[@]}"; do kill -TERM -- "-${pid}" 2>/dev/null; done
+    for pid in "${NODE_PIDS[@]}"; do wait "${pid}" 2>/dev/null; done
+    NODE_PIDS=()
+}
 stop_px4() {
+    stop_nodes
     [ -n "${PX4_PID}" ] || return 0
     kill "${PX4_PID}" 2>/dev/null
     wait "${PX4_PID}" 2>/dev/null
@@ -42,14 +51,27 @@ stop_px4() {
 }
 trap stop_px4 EXIT
 
+start_nodes() {
+    setsid MicroXRCEAgent udp4 -p 8888 > "${OUT}/$1.agent.log" 2>&1 &
+    NODE_PIDS+=($!)
+    setsid ros2 launch drone_fcu_loader s4.launch.py city:=toulouse mission_id:=s3_short \
+        ops_dir:="${OUT}/data/ops" missions_dir:="${OUT}/data/missions" > "${OUT}/$1.nodes.log" 2>&1 &
+    NODE_PIDS+=($!)
+}
+
 run_case() {
     local name="$1" work="${OUT}/$1.px4" rc
+    local cmd=(timeout 240 python3 "${REPO}/tests/sitl_fcu_contingency_test.py" "${name}" "${OUT}/plan.json")
     mkdir -p "${work}"   # directorio de trabajo nuevo: sin parámetros ni geovalla de otro caso
     ( cd "${work}" && PX4_SIM_MODEL=sihsim_quadx exec "${BUILD}/bin/px4" -d "${BUILD}/etc" -w "${work}" ) \
         > "${OUT}/${name}.px4.log" 2>&1 < /dev/null &
     PX4_PID=$!
-    timeout 240 python3 "${REPO}/tests/sitl_fcu_contingency_test.py" "${name}" "${OUT}/plan.json" \
-        > "${OUT}/${name}.log" 2>&1
+    case "${name}" in
+        mision|sim16a)
+            start_nodes "${name}"
+            cmd=(timeout 400 python3 "${REPO}/scripts/s4_scenarios.py" "${name}" "${OUT}/data/ops") ;;
+    esac
+    "${cmd[@]}" > "${OUT}/${name}.log" 2>&1
     rc=$?
     stop_px4
     return "${rc}"
