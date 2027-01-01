@@ -38,8 +38,10 @@ Los logs y `summary.txt` quedan en `logs/s4_<fecha>/`.
 ## Límites conocidos
 
 - Salvo `mision` y `sim16a`, los casos prueban PX4 y la carga **sin nodos de ROS 2**: las órdenes de vuelo las envía el script.
-- Al cruzar la geovalla a mano, el dron la rebasa unos 27 m antes de volver. El margen entre la geovalla y lo que protege
-  tiene que cubrirlo. El simulador frena el dron a unos 10 m/s, así que en vuelo real puede ser más: se verificará allí.
+- Al cruzar la geovalla a mano, el dron la rebasa unos 25 m antes de volver. El margen entre la geovalla y lo que protege
+  tiene que cubrirlo. Se verificará en vuelo real.
+- `start_sim.sh` y `run_s4.sh` bajan el arrastre del simulador (`SIH_KDV` a 0,3): con el de serie el dron no pasa de unos 10 m/s y
+  no llegaría a los 12 m/s de crucero. El valor es una suposición, no una medida del dron real.
 - El límite de velocidad no actúa en Altitud ni Estabilizado, donde el piloto manda la inclinación y no la velocidad.
 - `NAV_DLL_ACT=2` hace que PX4 no arme sin una estación de tierra conectada.
 - Los escenarios S3 siguen cargando los `DG_*` desde su script y arrancan `mission_manager` con `require_fcu_load:=false`.

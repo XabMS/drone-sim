@@ -33,6 +33,9 @@ import sys, yaml
 h = yaml.safe_load(open(sys.argv[1]))["hub"]
 print(h["lat"], h["lon"], h["alt_m"])' "${OUT}/data/ops/toulouse.yaml")
 export PX4_HOME_LAT PX4_HOME_LON PX4_HOME_ALT
+# El arrastre de serie de SIH (1 N por m/s, con 1 kg) no deja pasar de unos 10 m/s: con 0,3 vuela a 12 m/s con unos 20° de
+# inclinación
+export PX4_PARAM_SIH_KDV="${PX4_PARAM_SIH_KDV:-0.3}"
 
 PX4_PID=""
 NODE_PIDS=()

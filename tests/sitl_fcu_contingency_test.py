@@ -252,8 +252,6 @@ def case_speed(v):
     limit = v.plan_param('MPC_XY_VEL_MAX')
     v.spin(3.0)
     v.link.poll(2.0)
-    # Con el arrastre por defecto de SIH (1 N por m/s) el dron no pasa de unos 10 m/s y el límite no actuaría
-    v.set_param('SIH_KDV', 0.3)
     v.set_param('MPC_XY_VEL_ALL', 18.0)    # otra estación lo había subido: PX4 pasa a 18 m/s todos sus límites
     v.spin(1.0)
     before = v.link.read_param('MPC_XY_VEL_MAX')
