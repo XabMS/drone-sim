@@ -80,7 +80,7 @@ run_scenario() {
             -p ops_dir:="${OPS_DIR}" -p city:=toulouse
         start "${prefix}.mission.log" ros2 run drone_mission mission_manager --ros-args --params-file "${MISSION_PARAMS}" \
             -p ops_dir:="${OPS_DIR}" -p missions_dir:="${MISSIONS_DIR}" -p mission_id:=s3_short \
-            -p require_fcu_load:=false   # en S3 los DG_* los carga el script, sin fcu_loader (S4)
+            -p require_fcu_load:=false -p require_fts:=false   # en S3 los DG_* los carga el script, sin fcu_loader (S4) ni FTS (S5)
         start "${prefix}.payload.log" ros2 run drone_payload payload_manager --ros-args \
             -p ops_dir:="${OPS_DIR}" -p city:=toulouse -p confirm_timeout_s:="${confirm_timeout}"
         start "${prefix}.bridge.log" ros2 run drone_gcs_bridge pilot_confirm_bridge

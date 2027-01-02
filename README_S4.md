@@ -1,4 +1,4 @@
-# Hito S4 — geovalla, misión y fallos (en curso)
+# Hito S4 — geovalla, misión y fallos
 
 > El software (`drone_fcu_loader`, `drone_fcu_plan`, `health_monitor` y la conexión de `mission_manager`) vive en el repo `drone-ros`. Aquí
 > quedan los casos de contingencia y su arnés.
@@ -44,6 +44,6 @@ Los logs y `summary.txt` quedan en `logs/s4_<fecha>/`.
   no llegaría a los 12 m/s de crucero. El valor es una suposición, no una medida del dron real.
 - El límite de velocidad no actúa en Altitud ni Estabilizado, donde el piloto manda la inclinación y no la velocidad.
 - `NAV_DLL_ACT=2` hace que PX4 no arme sin una estación de tierra conectada.
-- Los escenarios S3 siguen cargando los `DG_*` desde su script y arrancan `mission_manager` con `require_fcu_load:=false`.
+- Los escenarios S3 siguen cargando los `DG_*` desde su script y arrancan `mission_manager` con `require_fcu_load:=false` y, desde S5, `require_fts:=false`.
 - Si caen a la vez `mission_manager` y `health_monitor` y sigue el enlace de mando, el dron se queda en Hold hasta que el piloto
   ordene el regreso o actúe la protección de batería.

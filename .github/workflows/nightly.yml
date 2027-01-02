@@ -69,6 +69,14 @@ jobs:
           ./scripts/run_s4.sh
         shell: bash
 
+      # Hito S5: FTS independiente (SIM-11, 13, 14 y 15, y misión, fallo y corte con todos los nodos)
+      - name: Casos S5 (run_s5.sh)
+        if: success() || failure()
+        run: |
+          source env_native.sh
+          ./scripts/run_s5.sh
+        shell: bash
+
       - name: Subir logs
         if: always()
         uses: actions/upload-artifact@v4
