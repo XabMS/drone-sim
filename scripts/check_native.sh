@@ -2,7 +2,7 @@
 # Comprueba la instalación nativa de punta a punta. Requiere haber hecho `source env_native.sh`.
 #
 #   ./scripts/check_native.sh            # herramientas + validación de ops + humo de simulación
-#   RUN_TESTS=1 ./scripts/check_native.sh   # además, colcon test (266 tests esperados)
+#   RUN_TESTS=1 ./scripts/check_native.sh   # además, colcon test (279 tests esperados)
 #
 # Arranca PX4 SITL (SIH o Gazebo según $SIM) y el agente en segundo plano, comprueba que
 # los tópicos _v1 de PX4 llegan a ROS 2 y lo apaga todo. Deja el resultado en logs/check_native.txt
