@@ -77,6 +77,14 @@ jobs:
           ./scripts/run_s5.sh
         shell: bash
 
+      # Hito S6: viento y energía (SIM-01 a SIM-04)
+      - name: Casos S6 (run_s6.sh)
+        if: success() || failure()
+        run: |
+          source env_native.sh
+          ./scripts/run_s6.sh
+        shell: bash
+
       - name: Subir logs
         if: always()
         uses: actions/upload-artifact@v4
