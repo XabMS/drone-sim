@@ -20,6 +20,13 @@ VOLUME = (-100, 250, -200, 200)   # sur, norte, oeste, este respecto al hub, en 
 NO_FLY = (60, 120, 100, 150)
 
 
+def ring(hub, south, north, west, east):
+    """Coordenadas GeoJSON de un rectángulo dado en metros respecto al hub."""
+    per_deg_lon = M_PER_DEG_LAT * math.cos(math.radians(hub['lat']))
+    corners = [(south, west), (south, east), (north, east), (north, west), (south, west)]
+    return [[[hub['lon'] + e / per_deg_lon, hub['lat'] + n / M_PER_DEG_LAT] for n, e in corners]]
+
+
 def main() -> int:
     if len(sys.argv) < 2:
         print(__doc__)
@@ -36,18 +43,13 @@ def main() -> int:
     with open(path) as f:
         data = json.load(f)
 
-    def ring(south, north, west, east):
-        per_deg_lon = M_PER_DEG_LAT * math.cos(math.radians(hub['lat']))
-        corners = [(south, west), (south, east), (north, east), (north, west), (south, west)]
-        return [[[hub['lon'] + e / per_deg_lon, hub['lat'] + n / M_PER_DEG_LAT] for n, e in corners]]
-
     # Los puntos de aterrizaje de emergencia reales quedarían fuera del volumen de prueba
     data['features'] = [x for x in data['features'] if x['properties']['role'] != 'emergency_landing']
     for feature in data['features']:
         if feature['properties']['role'] == 'operational_volume':
-            feature['geometry']['coordinates'] = ring(*VOLUME)
+            feature['geometry']['coordinates'] = ring(hub, *VOLUME)
         elif feature['properties']['role'] == 'no_fly':
-            feature['geometry']['coordinates'] = ring(*NO_FLY)
+            feature['geometry']['coordinates'] = ring(hub, *NO_FLY)
     with open(path, 'w') as f:
         json.dump(data, f, indent=1)
     print(f'Datos S4 en {sys.argv[1]}: volumen {VOLUME} m y zona prohibida {NO_FLY} m')
