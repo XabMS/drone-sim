@@ -25,6 +25,18 @@ Si la compilación de PX4 se queda sin memoria: `JOBS=2 ./scripts/setup_native.s
 Si en este equipo ya ejecutaste `Tools/setup/ubuntu.sh` de PX4: `SKIP_PX4_DEPS=1 ./scripts/setup_native.sh`.
 Para probar otra versión sin editar `drone.repos`: `PX4_REF=...`, `PX4_MSGS_REF=...`, `XRCE_AGENT_REF=...`, `DRONE_ROS_REF=...`.
 
+### Repositorios privados
+
+Si `drone-sim` o `drone-ros` son privados, git necesita tus credenciales para clonarlos: `gh auth login` y
+`gh auth setup-git`, una vez por equipo. Si `drone-ros` ya está clonado, `setup_native.sh` no lo vuelve a descargar.
+
+El nightly necesita además una clave propia, porque su token solo da acceso a `drone-sim`:
+
+1. `ssh-keygen -t ed25519 -N "" -C nightly-drone-sim -f /tmp/drone_ros_key`
+2. En `drone-ros`, Settings → Deploy keys: añade `/tmp/drone_ros_key.pub`, sin permiso de escritura.
+3. En `drone-sim`, Settings → Secrets and variables → Actions: crea `DRONE_ROS_DEPLOY_KEY` con el contenido de `/tmp/drone_ros_key`.
+4. Borra los dos ficheros de `/tmp`.
+
 ## Comprobar
 
 ```bash

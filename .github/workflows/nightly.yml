@@ -2,14 +2,50 @@ name: Nightly
 
 # Instalación completa desde cero (drone.repos) + check_native.sh. Compila PX4 (más de 30 min),
 # por eso solo corre cada noche y a demanda, no en cada PR. ccache acelera las repeticiones.
+# La ejecución programada se salta si ya pasó esta semana con los mismos commits de drone-sim y drone-ros:
+# en un repositorio privado los minutos de Actions son limitados. A demanda se ejecuta siempre.
 on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
+  cambios:
+    name: cambios
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      clave: ${{ steps.clave.outputs.clave }}
+      ya_probado: ${{ steps.marca.outputs.cache-hit }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Acceso a drone-ros
+        id: ros
+        env:
+          DRONE_ROS_DEPLOY_KEY: ${{ secrets.DRONE_ROS_DEPLOY_KEY }}
+        run: ./scripts/ci_acceso_ros.sh
+
+      # Lleva la semana: aunque no cambie nada, se prueba al menos una vez por semana (cambian los paquetes de Ubuntu y ROS)
+      - name: Clave de lo que se prueba
+        id: clave
+        run: echo "clave=nightly-ok-$(date -u +%G-%V)-${{ github.sha }}-${{ steps.ros.outputs.ros_sha }}" >> "$GITHUB_OUTPUT"
+
+      - name: Buscar si ya pasó
+        id: marca
+        uses: actions/cache/restore@v4
+        with:
+          path: .nightly_ok
+          key: ${{ steps.clave.outputs.clave }}
+          lookup-only: true
+
   nightly:
     name: nightly
+    needs: cambios
+    if: github.event_name != 'schedule' || needs.cambios.outputs.ya_probado != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     env:
@@ -28,6 +64,11 @@ jobs:
       - uses: ros-tooling/setup-ros@v0.7
         with:
           required-ros-distributions: jazzy
+
+      - name: Acceso a drone-ros
+        env:
+          DRONE_ROS_DEPLOY_KEY: ${{ secrets.DRONE_ROS_DEPLOY_KEY }}
+        run: ./scripts/ci_acceso_ros.sh
 
       - name: Restaurar ccache
         uses: actions/cache/restore@v4
@@ -75,3 +116,13 @@ jobs:
         with:
           name: logs
           path: logs/
+
+      # Solo si todo ha pasado
+      - name: Anotar que ha pasado
+        run: date -u > .nightly_ok
+
+      - name: Guardar la anotación
+        uses: actions/cache/save@v4
+        with:
+          path: .nightly_ok
+          key: ${{ needs.cambios.outputs.clave }}
